@@ -1,0 +1,29 @@
+# Secrets & environment
+.env
+.env.*
+*.pem
+*.key
+
+# Local data & databases
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+examples/**/data.json
+
+# Build output & generated docs
+dist-site/
+bin/
+coverage.out
+*.exe
+*.test
+
+# Logs & temp
+*.log
+*.tmp
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
