@@ -63,3 +63,34 @@ func main() {
 | `go run ./cmd/djonggo secret 32` | Generate secret hex acak kriptografis |
 | `go run ./cmd/djonggo doctor` | Cek versi Go dan kesehatan zero-dependency |
 | `go run ./cmd/djonggo info` | Tampilkan versi DjongGO dan runtime |
+
+---
+
+## Instalasi Berdasarkan Sistem Operasi
+
+### Windows (PowerShell)
+```powershell
+winget install GoLang.Go
+git clone https://github.com/sahabatservice/DjongGO.git
+cd DjongGO
+go run ./cmd/djonggo doctor
+go test -v ./...
+```
+
+### macOS (Homebrew)
+```bash
+brew install go
+git clone https://github.com/sahabatservice/DjongGO.git
+cd DjongGO
+go run ./cmd/djonggo doctor
+go test -v -race ./...
+```
+
+### Linux (Ubuntu / Debian)
+```bash
+sudo apt-get update && sudo apt-get install -y golang-go git
+git clone https://github.com/sahabatservice/DjongGO.git
+cd DjongGO
+go run ./cmd/djonggo doctor
+go test -v -race ./...
+```
