@@ -38,6 +38,64 @@ var docChapters = []docChapter{
 	{Slug: "architecture", TitleEN: "Architecture", TitleID: "Arsitektur"},
 }
 
+type ecosystemItem struct {
+	Name    string
+	URL     string
+	Tagline string
+}
+
+var djongEcosystem = []ecosystemItem{
+	{Name: "DjongJS", URL: "https://sahabatservice.github.io/DjongJS/", Tagline: "Node.js 22+ & Signals"},
+	{Name: "DjongPY", URL: "https://sahabatservice.github.io/DjongPY/", Tagline: "Python 3.11+ & ASGI 3.0"},
+	{Name: "DjongPHP", URL: "https://sahabatservice.github.io/DjongPHP/", Tagline: "PHP 8.1+ & 0 Composer"},
+	{Name: "DjongNET", URL: "https://sahabatservice.github.io/DjongNET/", Tagline: ".NET 9 & 0 NuGet"},
+	{Name: "DjongGO", URL: "https://sahabatservice.github.io/DjongGO/", Tagline: "Go & Single Binary"},
+	{Name: "DjongRS", URL: "https://sahabatservice.github.io/DjongRS/", Tagline: "Rust & Pure std"},
+}
+
+func renderEcosystemSidebar(lang string) string {
+	suffix := ""
+	label := "Djong Ecosystem"
+	if lang == "id" {
+		suffix = "id/"
+		label = "Ekosistem Djong"
+	}
+	var b strings.Builder
+	b.WriteString(`<div class="eco-section"><div class="eco-title">`)
+	b.WriteString(html.EscapeString(label))
+	b.WriteString(`</div><div class="eco-pills">`)
+	for _, item := range djongEcosystem {
+		if item.Name == "DjongGO" {
+			b.WriteString(fmt.Sprintf(`<span class="eco-pill active" aria-current="page">%s</span>`, html.EscapeString(item.Name)))
+		} else {
+			b.WriteString(fmt.Sprintf(`<a class="eco-pill" href="%s%s" target="_blank" rel="noopener noreferrer">%s</a>`, item.URL, suffix, html.EscapeString(item.Name)))
+		}
+	}
+	b.WriteString(`</div></div>`)
+	return b.String()
+}
+
+func renderEcosystemGrid(lang string) string {
+	suffix := ""
+	heading := "Djong Ecosystem — Other Languages"
+	if lang == "id" {
+		suffix = "id/"
+		heading = "Ekosistem Djong — Bahasa Lain"
+	}
+	var b strings.Builder
+	b.WriteString(`<section class="eco-section-grid"><h2>`)
+	b.WriteString(html.EscapeString(heading))
+	b.WriteString(`</h2><div class="eco-grid">`)
+	for _, item := range djongEcosystem {
+		if item.Name == "DjongGO" {
+			continue
+		}
+		b.WriteString(fmt.Sprintf(`<a class="eco-card" href="%s%s" target="_blank" rel="noopener noreferrer"><strong>%s</strong><span>%s</span></a>`, item.URL, suffix, html.EscapeString(item.Name), html.EscapeString(item.Tagline)))
+	}
+	b.WriteString(`</div></section>`)
+	return b.String()
+}
+
 func capitalize(s string) string {
 	if s == "" {
 		return ""
@@ -268,6 +326,7 @@ func renderPage(title, lang, activeSlug, md, prevSlug, nextSlug string) string {
 	}
 	nav.WriteString(fmt.Sprintf(`<a class="%s" href="%s/playground.html">Live Playground</a>`, playgroundCls, rootRel))
 	nav.WriteString(`</nav>`)
+	nav.WriteString(renderEcosystemSidebar(lang))
 
 	var langSwitch string
 	if activeSlug == "" {
@@ -299,6 +358,7 @@ func renderPage(title, lang, activeSlug, md, prevSlug, nextSlug string) string {
 	}
 
 	bodyHTML := markdownToHTML(md)
+	ecoGrid := renderEcosystemGrid(lang)
 
 	return fmt.Sprintf(`<!doctype html>
 <html lang="%s">
@@ -316,6 +376,12 @@ func renderPage(title, lang, activeSlug, md, prevSlug, nextSlug string) string {
     .nav-list { display: flex; flex-direction: column; gap: 6px; }
     .nav-item { color: var(--muted); text-decoration: none; padding: 8px 10px; border-radius: 6px; font-size: 14px; }
     .nav-item:hover, .nav-item.active { background: #1e293b; color: var(--accent); }
+    .eco-section { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border); }
+    .eco-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 10px; }
+    .eco-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .eco-pill { display: inline-block; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border); background: #0f172a; color: var(--muted); text-decoration: none; font-size: 12px; font-weight: 500; }
+    .eco-pill:hover { border-color: var(--accent); color: var(--text); }
+    .eco-pill.active { background: #1e293b; border-color: var(--accent); color: var(--accent); font-weight: 600; }
     main { flex: 1; max-width: 900px; padding: 32px 40px; line-height: 1.65; }
     .topbar { display: flex; justify-content: flex-end; font-size: 14px; margin-bottom: 16px; color: var(--muted); }
     .topbar a { color: var(--accent); text-decoration: none; }
@@ -329,6 +395,13 @@ func renderPage(title, lang, activeSlug, md, prevSlug, nextSlug string) string {
     th { background: #1e293b; }
     .pager { display: flex; justify-content: space-between; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border); }
     .pager a { text-decoration: none; font-weight: 600; }
+    .eco-section-grid { margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--border); }
+    .eco-section-grid h2 { margin: 0 0 14px; font-size: 16px; color: #f8fafc; }
+    .eco-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .eco-card { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; text-decoration: none; }
+    .eco-card:hover { border-color: var(--accent); }
+    .eco-card strong { color: #f8fafc; font-size: 14px; }
+    .eco-card span { color: var(--muted); font-size: 12px; line-height: 1.4; }
     @media (max-width: 800px) { body { flex-direction: column; } aside { width: 100%%; border-right: 0; border-bottom: 1px solid var(--border); } main { padding: 20px; } }
   </style>
 </head>
@@ -338,10 +411,11 @@ func renderPage(title, lang, activeSlug, md, prevSlug, nextSlug string) string {
     <div class="topbar">%s</div>
     <article>%s</article>
     %s
+    %s
   </main>
 </body>
 </html>
-`, lang, html.EscapeString(title), rootRel, nav.String(), langSwitch, bodyHTML, pager.String())
+`, lang, html.EscapeString(title), rootRel, nav.String(), langSwitch, bodyHTML, pager.String(), ecoGrid)
 }
 
 func chapterTitle(slug, lang string) string {
@@ -365,6 +439,7 @@ func renderPlaygroundPage() string {
 	}
 	nav.WriteString(`<a class="nav-item active" href="./playground.html">Live Playground</a>`)
 	nav.WriteString(`</nav>`)
+	nav.WriteString(renderEcosystemSidebar("en"))
 
 	return fmt.Sprintf(`<!doctype html>
 <html lang="en">
@@ -382,6 +457,12 @@ func renderPlaygroundPage() string {
     .nav-list { display: flex; flex-direction: column; gap: 6px; }
     .nav-item { color: var(--muted); text-decoration: none; padding: 8px 10px; border-radius: 6px; font-size: 14px; }
     .nav-item:hover, .nav-item.active { background: #1e293b; color: var(--accent); }
+    .eco-section { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border); }
+    .eco-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 10px; }
+    .eco-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .eco-pill { display: inline-block; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border); background: #0f172a; color: var(--muted); text-decoration: none; font-size: 12px; font-weight: 500; }
+    .eco-pill:hover { border-color: var(--accent); color: var(--text); }
+    .eco-pill.active { background: #1e293b; border-color: var(--accent); color: var(--accent); font-weight: 600; }
     main { flex: 1; max-width: 1000px; padding: 32px 40px; line-height: 1.6; }
     .topbar { display: flex; justify-content: flex-end; gap: 12px; font-size: 14px; margin-bottom: 16px; color: var(--muted); }
     .topbar a { color: var(--accent); text-decoration: none; }
