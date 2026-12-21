@@ -249,6 +249,10 @@ func cmdBuildDocs() {
 	if raw, err := os.ReadFile("README.id.md"); err == nil {
 		page := renderPage("Dokumentasi DjongGO", "id", "", string(raw), "", "")
 		_ = os.WriteFile(filepath.Join(outDir, "index.id.html"), []byte(page), 0o644)
+		// Also emit id/index.html so cross-ecosystem links to /DjongGO/id/ resolve cleanly.
+		_ = os.MkdirAll(filepath.Join(outDir, "id"), 0o755)
+		redirect := `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=../index.id.html"><title>Dokumentasi DjongGO</title></head><body><a href="../index.id.html">Dokumentasi DjongGO</a></body></html>`
+		_ = os.WriteFile(filepath.Join(outDir, "id", "index.html"), []byte(redirect), 0o644)
 	}
 
 	// Build interactive Live Playground page.
