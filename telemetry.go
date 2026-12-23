@@ -9,6 +9,7 @@ import (
 	"time"
 )
 
+// routeMetric aggregates per-route HTTP status counts and cumulative duration.
 type routeMetric struct {
 	method         string
 	path           string
@@ -66,6 +67,7 @@ func (t *Telemetry) Middleware() Middleware {
 	}
 }
 
+// escapePromLabel escapes backslashes, quotes, and newlines for Prometheus label values.
 func escapePromLabel(v string) string {
 	r := strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`)
 	return r.Replace(v)

@@ -880,6 +880,7 @@ const djongClientJS = `(function (root) {
 })(typeof window !== "undefined" ? window : globalThis);
 `
 
+// renderStudioHTML renders the built-in DjongGO Studio inspection HTML page.
 func (a *App) renderStudioHTML() string {
 	routes := a.Routes()
 	actionNames := a.actionNames()

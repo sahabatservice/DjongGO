@@ -20,6 +20,7 @@ import (
 const cliVersion = "0.1.0"
 const siteBaseURL = "https://sahabatservice.github.io/DjongGO"
 
+// docChapter defines the slug and localized titles for a documentation chapter.
 type docChapter struct {
 	Slug    string
 	TitleEN string
@@ -39,6 +40,7 @@ var docChapters = []docChapter{
 	{Slug: "architecture", TitleEN: "Architecture", TitleID: "Arsitektur"},
 }
 
+// ecosystemItem describes a sibling framework in the Djong ecosystem.
 type ecosystemItem struct {
 	Name    string
 	URL     string
@@ -54,6 +56,7 @@ var djongEcosystem = []ecosystemItem{
 	{Name: "DjongRS", URL: "https://sahabatservice.github.io/DjongRS/", Tagline: "Rust & Pure std"},
 }
 
+// renderEcosystemSidebar renders the sidebar pill links for sibling Djong frameworks.
 func renderEcosystemSidebar(lang string) string {
 	suffix := ""
 	label := "Djong Ecosystem"
@@ -76,6 +79,7 @@ func renderEcosystemSidebar(lang string) string {
 	return b.String()
 }
 
+// renderEcosystemGrid renders the footer card grid showcasing other Djong ecosystem languages.
 func renderEcosystemGrid(lang string) string {
 	suffix := ""
 	heading := "Djong Ecosystem — Other Languages"
@@ -97,6 +101,7 @@ func renderEcosystemGrid(lang string) string {
 	return b.String()
 }
 
+// capitalize returns s with its first byte converted to uppercase.
 func capitalize(s string) string {
 	if s == "" {
 		return ""
@@ -104,6 +109,7 @@ func capitalize(s string) string {
 	return strings.ToUpper(s[:1]) + s[1:]
 }
 
+// writeIfMissing creates path with content if the file does not already exist.
 func writeIfMissing(path, content string) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		fmt.Fprintf(os.Stderr, "[DjongGO] Failed to create directory for %s: %v\n", path, err)
@@ -120,6 +126,7 @@ func writeIfMissing(path, content string) {
 	fmt.Println("[DjongGO] Created", path)
 }
 
+// runGoCmd invokes the go toolchain with optional extra environment variables.
 func runGoCmd(env map[string]string, args ...string) {
 	c := exec.Command("go", args...)
 	c.Stdout = os.Stdout
@@ -135,6 +142,7 @@ func runGoCmd(env map[string]string, args ...string) {
 	}
 }
 
+// cmdCreate scaffolds a minimal DjongGO starter project in the target directory.
 func cmdCreate(args []string) {
 	if len(args) == 0 {
 		fmt.Println("Usage: djonggo create <project-dir>")
@@ -169,6 +177,7 @@ func main() {
 	writeIfMissing(filepath.Join(dir, ".gitignore"), ".env\ndist-site/\n*.db\n")
 }
 
+// cmdMake generates a boilerplate file for the requested resource kind.
 func cmdMake(kind string, args []string) {
 	if len(args) == 0 {
 		fmt.Printf("Usage: djonggo make:%s <name>\n", kind)
@@ -221,6 +230,7 @@ func cmdMake(kind string, args []string) {
 	writeIfMissing(tpl[0], tpl[1])
 }
 
+// cmdDoctor checks the local Go environment and project layout health.
 func cmdDoctor() {
 	fmt.Printf("[doctor] Go version:   %s -> OK\n", runtime.Version())
 	fmt.Println("[doctor] Dependencies: 0 external Go modules (OK)")
@@ -234,6 +244,7 @@ func cmdDoctor() {
 	}
 }
 
+// cmdBuildDocs compiles bilingual Markdown documentation, playground, and SEO files into dist-site/.
 func cmdBuildDocs() {
 	outDir := "dist-site"
 	_ = os.MkdirAll(filepath.Join(outDir, "assets"), 0o755)
@@ -291,6 +302,7 @@ func cmdBuildDocs() {
 	fmt.Printf("[DjongGO] Built %d documentation pages + SEO/GEO files into %s/\n", built, outDir)
 }
 
+// jsonEscape escapes special characters for safe embedding inside JSON-LD string literals.
 func jsonEscape(s string) string {
 	var b strings.Builder
 	b.Grow(len(s))
@@ -317,6 +329,7 @@ func jsonEscape(s string) string {
 	return b.String()
 }
 
+// renderSEOHead builds canonical, hreflang, Open Graph, Twitter Card, and JSON-LD head tags.
 func renderSEOHead(title, lang, activeSlug string) string {
 	var enURL, idURL string
 	if activeSlug == "" {
@@ -362,6 +375,7 @@ func renderSEOHead(title, lang, activeSlug string) string {
 	return b.String()
 }
 
+// buildRobotsTxt generates the robots.txt policy for search and AI crawlers.
 func buildRobotsTxt() string {
 	return fmt.Sprintf(`User-agent: *
 Allow: /
@@ -385,6 +399,7 @@ Sitemap: %s/sitemap.xml
 `, siteBaseURL)
 }
 
+// buildSitemapXML generates the XML sitemap for all bilingual documentation pages.
 func buildSitemapXML() string {
 	var b strings.Builder
 	b.WriteString("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
@@ -402,6 +417,7 @@ func buildSitemapXML() string {
 	return b.String()
 }
 
+// buildLlmsTxt generates the llms.txt overview manifest for AI assistants.
 func buildLlmsTxt() string {
 	var b strings.Builder
 	b.WriteString("# DjongGO\n\n")
@@ -430,6 +446,7 @@ func buildLlmsTxt() string {
 	return b.String()
 }
 
+// copyAsset copies a static asset file from src to dst if src exists.
 func copyAsset(src, dst string) {
 	raw, err := os.ReadFile(src)
 	if err != nil {
@@ -438,6 +455,7 @@ func copyAsset(src, dst string) {
 	_ = os.WriteFile(dst, raw, 0o644)
 }
 
+// renderPage wraps Markdown content in the full bilingual documentation HTML layout.
 func renderPage(title, lang, activeSlug, md, prevSlug, nextSlug string) string {
 	rootRel := "."
 	if activeSlug != "" {
@@ -568,6 +586,7 @@ func renderPage(title, lang, activeSlug, md, prevSlug, nextSlug string) string {
 `, lang, html.EscapeString(title), seoHead, rootRel, nav.String(), langSwitch, bodyHTML, pager.String(), ecoGrid)
 }
 
+// chapterTitle returns the localized title for a chapter slug.
 func chapterTitle(slug, lang string) string {
 	for _, ch := range docChapters {
 		if ch.Slug == slug {
@@ -580,6 +599,7 @@ func chapterTitle(slug, lang string) string {
 	return slug
 }
 
+// renderPlaygroundPage returns the standalone interactive DjongGO Live Playground HTML page.
 func renderPlaygroundPage() string {
 	var nav strings.Builder
 	nav.WriteString(`<a class="nav-brand" href="./index.html"><img src="./assets/djonggo-logo.svg" alt="DjongGO" height="32"></a>`)
@@ -748,6 +768,7 @@ var (
 	reItalic = regexp.MustCompile(`\*([^*]+)\*`)
 )
 
+// formatInline escapes HTML and renders inline Markdown code, bold, italic, and link spans.
 func formatInline(s string) string {
 	escaped := html.EscapeString(s)
 	escaped = reCode.ReplaceAllString(escaped, "<code>$1</code>")
@@ -764,6 +785,7 @@ func formatInline(s string) string {
 	return escaped
 }
 
+// markdownToHTML converts a Markdown document into HTML blocks.
 func markdownToHTML(md string) string {
 	lines := strings.Split(strings.ReplaceAll(md, "\r\n", "\n"), "\n")
 	var out strings.Builder
@@ -875,6 +897,7 @@ func markdownToHTML(md string) string {
 	return out.String()
 }
 
+// splitTableRow splits a pipe-delimited Markdown table row into trimmed cell values.
 func splitTableRow(row string) []string {
 	inner := strings.Trim(row, "|")
 	raw := strings.Split(inner, "|")
@@ -885,6 +908,7 @@ func splitTableRow(row string) []string {
 	return out
 }
 
+// printHelp prints the DjongGO CLI usage summary and available subcommands.
 func printHelp() {
 	fmt.Printf("DjongGO CLI v%s - Zero-dependency full-stack Go framework\n\n", cliVersion)
 	fmt.Println("Commands:")
@@ -906,6 +930,7 @@ func printHelp() {
 	fmt.Println("  info                 Display DjongGO and runtime version information")
 }
 
+// main parses CLI arguments and dispatches the requested DjongGO subcommand.
 func main() {
 	cmd := "help"
 	var args []string

@@ -66,6 +66,7 @@ func (i *I18n) T(locale, key string, vars ...map[string]any) string {
 	return msg
 }
 
+// lookupLocked fetches a translation key from a locale catalog. Caller must hold i.mu.
 func (i *I18n) lookupLocked(locale, key string) (string, bool) {
 	cat, ok := i.catalogs[locale]
 	if !ok {

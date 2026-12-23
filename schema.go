@@ -178,6 +178,7 @@ func (s *StringSchema) ToJSONSchema() map[string]any {
 	return out
 }
 
+// isOptional reports whether this string schema accepts missing or nil values.
 func (s *StringSchema) isOptional() bool { return s.optional }
 
 // NumberSchema validates numeric values (float64 or integer).
@@ -272,6 +273,7 @@ func (n *NumberSchema) ToJSONSchema() map[string]any {
 	return out
 }
 
+// isOptional reports whether this number schema accepts missing or nil values.
 func (n *NumberSchema) isOptional() bool { return n.optional }
 
 // BoolSchema validates boolean values.
@@ -319,6 +321,7 @@ func (b *BoolSchema) ToJSONSchema() map[string]any {
 	return out
 }
 
+// isOptional reports whether this boolean schema accepts missing or nil values.
 func (b *BoolSchema) isOptional() bool { return b.optional }
 
 // EnumSchema validates a string against a fixed allowlist.
@@ -372,6 +375,7 @@ func (e *EnumSchema) ToJSONSchema() map[string]any {
 	return out
 }
 
+// isOptional reports whether this enum schema accepts missing or nil values.
 func (e *EnumSchema) isOptional() bool { return e.optional }
 
 // ArraySchema validates slices of elements matching an item schema.
@@ -439,8 +443,10 @@ func (a *ArraySchema) ToJSONSchema() map[string]any {
 	return out
 }
 
+// isOptional reports whether this array schema accepts missing or nil values.
 func (a *ArraySchema) isOptional() bool { return a.optional }
 
+// optionalChecker is implemented by schema types that can be marked optional.
 type optionalChecker interface {
 	isOptional() bool
 }
@@ -511,4 +517,5 @@ func (o *ObjectSchema) ToJSONSchema() map[string]any {
 	return out
 }
 
+// isOptional reports whether this object schema accepts missing or nil values.
 func (o *ObjectSchema) isOptional() bool { return o.optional }

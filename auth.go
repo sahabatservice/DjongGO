@@ -25,6 +25,7 @@ const (
 	defaultLockoutWindow    = 15 * time.Minute
 )
 
+// loginAttempt tracks consecutive failed logins and lockout expiry for a key.
 type loginAttempt struct {
 	count       int
 	lockedUntil time.Time
@@ -340,6 +341,7 @@ func (a *Auth) RequireAuth() Middleware {
 	}
 }
 
+// extractAuthToken reads the bearer token from the Authorization header or djong_session cookie.
 func extractAuthToken(r *http.Request) string {
 	if authz := r.Header.Get("Authorization"); strings.HasPrefix(authz, "Bearer ") {
 		return strings.TrimSpace(strings.TrimPrefix(authz, "Bearer "))

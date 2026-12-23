@@ -66,6 +66,7 @@ func (tc *TestClient) RPC(action string, input map[string]any, headers ...map[st
 	return tc.PostJSON("/__djong/rpc/"+action, input, headers...)
 }
 
+// applyHeaders copies optional request headers onto req.
 func applyHeaders(req *http.Request, headers ...map[string]string) {
 	if len(headers) == 0 || headers[0] == nil {
 		return

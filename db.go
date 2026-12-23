@@ -78,6 +78,7 @@ func (db *DjongDB) Ping(_ context.Context) error { return nil }
 // Close implements DBAdapter.
 func (db *DjongDB) Close() error { return nil }
 
+// cloneDoc returns a deep copy of doc via JSON round-tripping.
 func cloneDoc(doc map[string]any) map[string]any {
 	if doc == nil {
 		return map[string]any{}
@@ -95,6 +96,7 @@ func cloneDoc(doc map[string]any) map[string]any {
 	return out
 }
 
+// persistLocked atomically writes the database snapshot to disk. Caller must hold db.mu.
 func (db *DjongDB) persistLocked() error {
 	if db.path == "" {
 		return nil

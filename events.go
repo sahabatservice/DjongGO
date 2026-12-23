@@ -9,6 +9,7 @@ import (
 // EventHandler receives the emitted event name and payload.
 type EventHandler func(event string, payload any)
 
+// eventListener stores a registered subscription's identifier, pattern, and callback.
 type eventListener struct {
 	id      uint64
 	pattern string
@@ -39,6 +40,7 @@ func (e *Events) Once(pattern string, h EventHandler) func() {
 	return e.subscribe(pattern, h, true)
 }
 
+// subscribe registers an event listener and returns a closure that removes it.
 func (e *Events) subscribe(pattern string, h EventHandler, once bool) func() {
 	id := e.seq.Add(1)
 	e.mu.Lock()
@@ -52,6 +54,7 @@ func (e *Events) subscribe(pattern string, h EventHandler, once bool) func() {
 	return func() { e.remove(id) }
 }
 
+// remove unregisters the listener with the given id.
 func (e *Events) remove(id uint64) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -107,6 +110,7 @@ func (e *Events) ListenerCount(pattern string) int {
 	return n
 }
 
+// matchEventPattern reports whether event matches a dot-separated wildcard pattern.
 func matchEventPattern(pattern, event string) bool {
 	if pattern == "*" || pattern == event {
 		return true

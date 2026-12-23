@@ -232,6 +232,7 @@ type RateLimitOptions struct {
 	KeyFn  func(*Context) string
 }
 
+// rateBucket tracks request count and window reset time for a rate-limit key.
 type rateBucket struct {
 	count   int
 	resetAt time.Time
@@ -293,6 +294,7 @@ func RateLimit(opts RateLimitOptions) Middleware {
 	}
 }
 
+// clientIP extracts the client IP address from X-Forwarded-For or RemoteAddr.
 func clientIP(c *Context) string {
 	if xff := c.Header("X-Forwarded-For"); xff != "" {
 		parts := strings.Split(xff, ",")
@@ -349,6 +351,7 @@ func IsSafeExternalURL(rawURL string) bool {
 	return true
 }
 
+// isSensitiveKey reports whether key matches a known secret or credential name.
 func isSensitiveKey(key string) bool {
 	k := strings.ToLower(strings.TrimSpace(key))
 	switch k {
@@ -379,6 +382,7 @@ func RedactSecrets(data map[string]any) map[string]any {
 	return out
 }
 
+// redactValue recursively masks sensitive fields within nested maps and slices.
 func redactValue(v any) any {
 	switch val := v.(type) {
 	case map[string]any:

@@ -11,6 +11,7 @@ type CacheOptions struct {
 	MaxEntries int
 }
 
+// cacheItem holds a cached value and its expiration timestamp.
 type cacheItem struct {
 	value     any
 	expiresAt time.Time
