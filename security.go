@@ -121,6 +121,9 @@ func Cors(opts CorsOptions) Middleware {
 
 	return func(c *Context, next func()) {
 		origin := c.Header("Origin")
+		if strings.ContainsAny(origin, "\r\n\x00") {
+			origin = ""
+		}
 		allowed := ""
 		for _, o := range origins {
 			if o == "*" {
@@ -312,6 +315,7 @@ func clientIP(c *Context) string {
 var (
 	cgnatPrefix       = netip.MustParsePrefix("100.64.0.0/10")
 	thisNetworkPrefix = netip.MustParsePrefix("0.0.0.0/8")
+	reservedPrefix    = netip.MustParsePrefix("240.0.0.0/4")
 )
 
 // IsSafeExternalURL validates that rawURL uses http or https and does not target
@@ -343,7 +347,8 @@ func IsSafeExternalURL(rawURL string) bool {
 			addr.IsMulticast() ||
 			addr.IsUnspecified() ||
 			cgnatPrefix.Contains(addr) ||
-			thisNetworkPrefix.Contains(addr) {
+			thisNetworkPrefix.Contains(addr) ||
+			reservedPrefix.Contains(addr) {
 			return false
 		}
 		return true

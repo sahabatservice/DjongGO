@@ -143,14 +143,23 @@ func (c *Context) HTML(status int, body string) {
 	_, _ = c.Writer.Write([]byte(body))
 }
 
-// Redirect sends an HTTP redirect to the given location.
+// Redirect sends an HTTP redirect to the given location, rejecting CR, LF, or NUL characters.
 func (c *Context) Redirect(status int, location string) {
+	if strings.ContainsAny(location, "\r\n\x00") {
+		c.JSON(http.StatusBadRequest, map[string]any{"ok": false, "error": "Invalid redirect location"})
+		return
+	}
 	c.Status = status
 	http.Redirect(c.Writer, c.Request, location, status)
 }
 
-// SetHeader sets a response header.
-func (c *Context) SetHeader(key, value string) { c.Writer.Header().Set(key, value) }
+// SetHeader sets a response header, ignoring names or values containing CR, LF, or NUL bytes.
+func (c *Context) SetHeader(key, value string) {
+	if key == "" || strings.ContainsAny(key, "\r\n\x00") || strings.ContainsAny(value, "\r\n\x00") {
+		return
+	}
+	c.Writer.Header().Set(key, value)
+}
 
 // Header returns a request header value.
 func (c *Context) Header(key string) string { return c.Request.Header.Get(key) }

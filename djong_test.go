@@ -772,3 +772,45 @@ func TestAdvancedParityBatteries(t *testing.T) {
 		t.Fatalf("expected 404 for /__djong/studio in production, got %d", prodStudioRes.Status)
 	}
 }
+
+func TestSecurityHardening(t *testing.T) {
+	// 1. CRLF header injection guard in Context.SetHeader and Context.Redirect
+	app := New("Hardened Go App")
+	app.Get("/hdr", func(c *Context) {
+		c.SetHeader("X-Safe", "ok")
+		c.SetHeader("X-Evil", "bad\r\nSet-Cookie: hacked=1")
+		c.Text(http.StatusOK, "ok")
+	})
+	app.Get("/redir", func(c *Context) {
+		c.Redirect(http.StatusFound, "https://example.com/\r\nX-Injected: 1")
+	})
+
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, "ok.txt"), []byte("hello"), 0o644)
+	app.Use(ServeStatic("/static", dir))
+
+	tc := NewTestClient(app)
+	hdrRes := tc.Get("/hdr")
+	if hdrRes.Status != http.StatusOK || hdrRes.Headers.Get("X-Safe") != "ok" || hdrRes.Headers.Get("X-Evil") != "" {
+		t.Fatalf("expected CRLF header to be rejected, got headers=%v", hdrRes.Headers)
+	}
+	redirRes := tc.Get("/redir")
+	if redirRes.Status != http.StatusBadRequest {
+		t.Fatalf("expected 400 for CRLF redirect, got %d", redirRes.Status)
+	}
+
+	// 2. Backslash traversal blocked in ServeStatic
+	bsReq := httptest.NewRequest(http.MethodGet, "/static/sub%5cfile.txt", nil)
+	bsRec := httptest.NewRecorder()
+	app.ServeHTTP(bsRec, bsReq)
+	if bsRec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for backslash static path, got %d", bsRec.Code)
+	}
+
+	// 3. Reserved IPv4 240.0.0.0/4 blocked by SSRF guard
+	for _, u := range []string{"http://240.0.0.1/", "http://255.255.255.255/"} {
+		if IsSafeExternalURL(u) {
+			t.Fatalf("expected SSRF guard to block %s", u)
+		}
+	}
+}

@@ -31,8 +31,8 @@ func ServeStatic(urlPrefix, rootDir string) Middleware {
 			reqPath = strings.TrimPrefix(reqPath, prefix)
 		}
 
-		// Reject explicit traversal or null-byte attempts before cleaning.
-		if strings.Contains(reqPath, "..") || strings.ContainsRune(reqPath, '\x00') {
+		// Reject explicit traversal, backslash, or null-byte attempts before cleaning.
+		if strings.Contains(reqPath, "..") || strings.ContainsAny(reqPath, "\\\x00") {
 			c.JSON(http.StatusForbidden, map[string]any{"ok": false, "error": "Forbidden path"})
 			return
 		}
@@ -63,6 +63,16 @@ func ServeStatic(urlPrefix, rootDir string) Middleware {
 				return
 			}
 			absTarget = indexPath
+		}
+
+		if evalRoot, rootErr := filepath.EvalSymlinks(absRoot); rootErr == nil {
+			if evalTarget, targetErr := filepath.EvalSymlinks(absTarget); targetErr == nil {
+				if evalTarget != evalRoot && !strings.HasPrefix(evalTarget, evalRoot+string(filepath.Separator)) {
+					c.JSON(http.StatusForbidden, map[string]any{"ok": false, "error": "Forbidden path"})
+					return
+				}
+				absTarget = evalTarget
+			}
 		}
 
 		if ctype := mime.TypeByExtension(filepath.Ext(absTarget)); ctype != "" {
