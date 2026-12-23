@@ -21,3 +21,77 @@ DjongGO dirancang untuk pemeliharaan jangka panjang tanpa beban supply-chain eks
 ## Ketahanan Zero-Dependency
 
 Karena DjongGO hanya bergantung pada standard library Go (Go 1.22+), framework ini mewarisi jaminan kompatibilitas Go tanpa pohon dependensi pihak ketiga yang rapuh.
+
+## Kontrol Keamanan Enterprise
+
+DjongGO menyertakan lima kontrol keamanan tingkat enterprise bawaan yang diimplementasikan murni dengan standard library Go (`net/netip`, `crypto/hmac`, `crypto/rand`, `crypto/subtle`).
+
+### 1. Pelindung SSRF (`IsSafeExternalURL`)
+
+Validasi URL eksternal sebelum melakukan permintaan HTTP keluar atau mengirim webhook:
+
+```go
+djonggo.IsSafeExternalURL("https://api.example.com/hook")    // true
+djonggo.IsSafeExternalURL("http://localhost:8080/admin")     // false
+djonggo.IsSafeExternalURL("http://10.0.0.5/internal")        // false (RFC1918)
+djonggo.IsSafeExternalURL("http://169.254.169.254/latest/")  // false (link-local / metadata cloud)
+djonggo.IsSafeExternalURL("http://[::1]/")                   // false (loopback/privat IPv6)
+```
+
+Hanya mengizinkan URL `http` dan `https` ke host publik, serta memblokir `localhost`, `*.local`, loopback, jaringan privat RFC1918, metadata cloud link-local (`169.254.169.254`), CGNAT (`100.64.0.0/10`), rentang unspecified/multicast, dan alamat IPv6 privat/IPv4-mapped.
+
+### 2. CSP + Nonce Per-Permintaan & HSTS (`SecureHeadersWith`, `GenerateCSPNonce`)
+
+Tambahkan nonce CSP per permintaan (disimpan di `c.Get("csp_nonce")`) dan header `Strict-Transport-Security`:
+
+```go
+app.Use(djonggo.SecureHeadersWith(djonggo.SecureHeadersOptions{
+	EnableCSPNonce: true,
+	HSTS:           "max-age=31536000; includeSubDomains",
+}))
+```
+
+### 3. Pencabutan Token (`jti`) & Penguncian Login Brute-Force (`Auth`)
+
+Token dari `app.Auth.SignToken()` otomatis menyertakan klaim `jti` unik. Cabut token dan terapkan penguncian login brute-force yang thread-safe:
+
+```go
+token, _ := app.Auth.SignToken(map[string]any{"sub": "u1"}, time.Hour)
+app.Auth.RevokeToken(token) // VerifyToken(token) berikutnya mengembalikan error
+app.Auth.IsRevoked(jti)     // true
+
+// Penguncian brute-force (default: 5 percobaan, jendela 15 menit)
+app.Auth.ConfigureLockout(5, 15*time.Minute)
+if app.Auth.IsLockedOut(email) {
+	c.JSON(429, map[string]any{"ok": false, "error": "Too many failed attempts"})
+	return
+}
+app.Auth.RecordFailedLogin(email)
+app.Auth.ResetLoginAttempts(email)
+```
+
+### 4. Redaksi Rahasia Otomatis (`RedactSecrets`)
+
+Menyalin map dan slice secara rekursif sambil menyamarkan key sensitif (`password`, `secret`, `token`, `authorization`, `cookie`, `set-cookie`, `api_key`, `apikey`, `x-api-key`) dengan `"[REDACTED]"`:
+
+```go
+safe := djonggo.RedactSecrets(map[string]any{
+	"user":     "alice",
+	"password": "secret-value",
+	"headers":  map[string]string{"Authorization": "Bearer tok_1"},
+})
+```
+
+### 5. Webhook HMAC-SHA256 dengan Jendela Replay (`Webhooks`)
+
+Tandatangani, verifikasi dengan jendela replay 300 detik, dan kirim webhook dengan pemeriksaan SSRF:
+
+```go
+hooks := djonggo.NewWebhooks("whsec_live_123")
+ts := time.Now().Unix()
+sig := hooks.Sign(payload, ts)
+valid := hooks.Verify(payload, sig, ts, 300)
+
+// Memvalidasi URL tujuan melalui IsSafeExternalURL() sebelum mengirim
+resp, err := hooks.Send("https://partner.example.com/webhook", payload)
+```

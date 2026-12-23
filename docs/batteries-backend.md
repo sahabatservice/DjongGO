@@ -59,3 +59,60 @@ found, _ := app.DB.FindByID("tasks", rec["id"].(string))
 ```
 
 For production SQL databases, implement `djonggo.DBAdapter` (`Name`, `Ping`, `Close`) and register it with `app.RegisterDB("primary", adapter)`.
+
+## Advanced Batteries
+
+### SSE Realtime (`LiveHub` + `/__djong/live`)
+
+Thread-safe Server-Sent Events pub/sub hub and wire frame formatter (`FormatSSE`), streamed at `GET /__djong/live`:
+
+```go
+hub := djonggo.NewLiveHub()
+frame := djonggo.FormatSSE("orders.created", map[string]any{"id": "ord_1"}, "1")
+```
+
+### Native RFC 6455 WebSocket (`ComputeWSAcceptKey`, `EncodeWSFrame`, `DecodeWSFrame`)
+
+Pure standard-library RFC 6455 handshake and frame codec supporting text, binary, close, ping, and pong opcodes:
+
+```go
+accept := djonggo.ComputeWSAcceptKey(clientKey)
+frame := djonggo.EncodeWSFrame([]byte("hello"), djonggo.WSOpcodeText)
+opcode, payload, err := djonggo.DecodeWSFrame(frame)
+```
+
+### Zero-SDK AI Client (`AIClient`)
+
+OpenAI-compatible chat completions client over `net/http` with built-in SSRF validation (`IsSafeExternalURL`) and injectable `Transport`:
+
+```go
+ai := djonggo.NewAIClient(djonggo.AIClientOptions{
+	APIKey: os.Getenv("OPENAI_API_KEY"),
+	Model:  "gpt-4o-mini",
+})
+```
+
+### Telemetry & Prometheus (`Telemetry` + `/__djong/metrics`)
+
+Thread-safe HTTP metrics collector with middleware and Prometheus text exposition output at `GET /__djong/metrics`:
+
+```go
+telemetry := djonggo.NewTelemetry()
+app.Use(telemetry.Middleware())
+```
+
+### Circuit Breaker (`CircuitBreaker`)
+
+Protect downstream calls with `StateClosed`, `StateOpen`, and `StateHalfOpen` (`CLOSED` / `OPEN` / `HALF_OPEN`) transitions, returning `ErrCircuitOpen` when tripped:
+
+```go
+breaker := djonggo.NewCircuitBreaker(djonggo.CircuitBreakerOptions{
+	FailureThreshold: 5,
+	ResetTimeout:     30 * time.Second,
+	HalfOpenMaxCalls: 1,
+})
+```
+
+### Visual Studio UI (`/__djong/studio`)
+
+Inspect registered routes, RPC actions, plugins, and health metrics in the built-in browser dashboard at `GET /__djong/studio`.

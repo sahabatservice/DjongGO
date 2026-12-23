@@ -59,3 +59,60 @@ found, _ := app.DB.FindByID("tasks", rec["id"].(string))
 ```
 
 Untuk database SQL produksi, implementasikan `djonggo.DBAdapter` (`Name`, `Ping`, `Close`) dan daftarkan lewat `app.RegisterDB("primary", adapter)`.
+
+## Baterai Lanjutan
+
+### SSE Realtime (`LiveHub` + `/__djong/live`)
+
+Hub pub/sub Server-Sent Events yang thread-safe dan pemformat frame (`FormatSSE`), disiarkan melalui `GET /__djong/live`:
+
+```go
+hub := djonggo.NewLiveHub()
+frame := djonggo.FormatSSE("orders.created", map[string]any{"id": "ord_1"}, "1")
+```
+
+### WebSocket Native RFC 6455 (`ComputeWSAcceptKey`, `EncodeWSFrame`, `DecodeWSFrame`)
+
+Handshake dan codec frame RFC 6455 murni standard library yang mendukung opcode text, binary, close, ping, dan pong:
+
+```go
+accept := djonggo.ComputeWSAcceptKey(clientKey)
+frame := djonggo.EncodeWSFrame([]byte("hello"), djonggo.WSOpcodeText)
+opcode, payload, err := djonggo.DecodeWSFrame(frame)
+```
+
+### Klien AI Zero-SDK (`AIClient`)
+
+Klien chat completions OpenAI-compatible berbasis `net/http` dengan validasi SSRF bawaan (`IsSafeExternalURL`) dan `Transport` yang dapat diinjeksi:
+
+```go
+ai := djonggo.NewAIClient(djonggo.AIClientOptions{
+	APIKey: os.Getenv("OPENAI_API_KEY"),
+	Model:  "gpt-4o-mini",
+})
+```
+
+### Telemetri & Prometheus (`Telemetry` + `/__djong/metrics`)
+
+Pengumpul metrik HTTP yang thread-safe lengkap dengan middleware dan keluaran format teks Prometheus pada `GET /__djong/metrics`:
+
+```go
+telemetry := djonggo.NewTelemetry()
+app.Use(telemetry.Middleware())
+```
+
+### Circuit Breaker (`CircuitBreaker`)
+
+Lindungi panggilan hilir dengan transisi `StateClosed`, `StateOpen`, dan `StateHalfOpen` (`CLOSED` / `OPEN` / `HALF_OPEN`), mengembalikan `ErrCircuitOpen` saat sirkuit terbuka:
+
+```go
+breaker := djonggo.NewCircuitBreaker(djonggo.CircuitBreakerOptions{
+	FailureThreshold: 5,
+	ResetTimeout:     30 * time.Second,
+	HalfOpenMaxCalls: 1,
+})
+```
+
+### Visual Studio UI (`/__djong/studio`)
+
+Periksa daftar route, RPC actions, plugin, dan metrik kesehatan runtime melalui dashboard browser bawaan di `GET /__djong/studio`.

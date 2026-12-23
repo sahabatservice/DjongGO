@@ -47,3 +47,25 @@ ENTRYPOINT ["/app"]
 ## Portabilitas via `http.Handler`
 
 Karena `*djonggo.App` mengimplementasikan `http.Handler`, aplikasi dapat berjalan langsung di balik `net/http.Server`, TLS listener, reverse proxy (Nginx, Caddy), maupun adapter serverless Go.
+
+## Production Docker & Compose
+
+Repositori ini menyertakan `Dockerfile` multi-stage dan `docker-compose.yml` zero-dependency:
+
+- **Build multi-stage zero-dependency**: Mengompilasi binary statis `CGO_ENABLED=0` pada `golang:1.24-alpine` lalu menyalinnya ke image runtime minimal `alpine:3.21`.
+- **Eksekusi non-root**: Membuat dan menjalankan proses sebagai pengguna `djong` tanpa hak root (`USER djong`).
+- **Konfigurasi produksi**: Menetapkan `DJONG_ENV=production` dan `PORT=8080`.
+- **Healthcheck bawaan**: Memeriksa `http://127.0.0.1:8080/__djong/health` setiap 30 detik.
+
+Jalankan kontainer produksi dengan Docker Compose:
+
+```bash
+docker compose up --build -d
+```
+
+Periksa status kesehatan kontainer dan log:
+
+```bash
+docker compose ps
+docker compose logs -f
+```
