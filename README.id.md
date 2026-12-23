@@ -10,6 +10,7 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/sahabatservice/DjongGO/ci.yml?branch=main&label=CI)](https://github.com/sahabatservice/DjongGO/actions/workflows/ci.yml)
 [![Docs Pages](https://img.shields.io/github/actions/workflow/status/sahabatservice/DjongGO/pages.yml?branch=main&label=Docs%20Pages)](https://github.com/sahabatservice/DjongGO/actions/workflows/pages.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/sahabatservice/DjongGO.svg)](https://pkg.go.dev/github.com/sahabatservice/DjongGO)
 [![Dependencies](https://img.shields.io/badge/Dependencies-0-16a34a)](./go.mod)
 [![License](https://img.shields.io/badge/License-MIT-2563eb)](./LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.22%2B-00add8)](https://go.dev/)
@@ -29,6 +30,12 @@ Terinspirasi dari kapal samudra *Djong* Nusantara yang dirancang untuk ketahanan
 ---
 
 ## Mulai Cepat
+
+Pasang modul Go:
+
+```bash
+go get github.com/sahabatservice/DjongGO@v0.1.0
+```
 
 Buat file minimal `main.go` dengan Zero-API RPC, validasi skema `S`, dan server MCP bawaan:
 
@@ -88,6 +95,12 @@ go run ./examples/rpc-mcp
 ---
 
 ## Instalasi (Windows / macOS / Linux)
+
+**Tambahkan ke modul Go yang ada (disarankan):**
+
+```bash
+go get github.com/sahabatservice/DjongGO@v0.1.0
+```
 
 **Windows (PowerShell):**
 

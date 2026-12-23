@@ -2,6 +2,8 @@
 
 # Memulai DjongGO
 
+[![Go Reference](https://pkg.go.dev/badge/github.com/sahabatservice/DjongGO.svg)](https://pkg.go.dev/github.com/sahabatservice/DjongGO)
+
 `DjongGO` adalah framework web Go 1.22+ full-stack dengan **0 dependensi eksternal**, dibangun murni di atas standard library Go. Aplikasi dikompilasi menjadi satu binary statis dan mengimplementasikan `http.Handler` agar portabel di berbagai lingkungan.
 
 ## Persyaratan
@@ -10,6 +12,12 @@
 - Nol modul Go eksternal (`go.mod` tanpa directive `require`)
 
 ## Mulai Cepat
+
+Pasang modul pada proyek Go Anda:
+
+```bash
+go get github.com/sahabatservice/DjongGO@v0.1.0
+```
 
 ```go
 package main

@@ -2,6 +2,8 @@
 
 # Getting Started with DjongGO
 
+[![Go Reference](https://pkg.go.dev/badge/github.com/sahabatservice/DjongGO.svg)](https://pkg.go.dev/github.com/sahabatservice/DjongGO)
+
 `DjongGO` is a zero-dependency, batteries-included full-stack Go 1.22+ web framework built strictly on the Go standard library. It compiles into a single static binary and implements `http.Handler` for full portability.
 
 ## Requirements
@@ -10,6 +12,12 @@
 - Zero external Go modules (`go.mod` contains no `require` directives)
 
 ## Quick Start
+
+Install the module in your Go project:
+
+```bash
+go get github.com/sahabatservice/DjongGO@v0.1.0
+```
 
 ```go
 package main
