@@ -18,6 +18,7 @@ import (
 )
 
 const cliVersion = "0.1.0"
+const siteBaseURL = "https://sahabatservice.github.io/DjongGO"
 
 type docChapter struct {
 	Slug    string
@@ -283,7 +284,150 @@ func cmdBuildDocs() {
 		}
 	}
 
-	fmt.Printf("[DjongGO] Built %d documentation pages into %s/\n", built, outDir)
+	_ = os.WriteFile(filepath.Join(outDir, "robots.txt"), []byte(buildRobotsTxt()), 0o644)
+	_ = os.WriteFile(filepath.Join(outDir, "sitemap.xml"), []byte(buildSitemapXML()), 0o644)
+	_ = os.WriteFile(filepath.Join(outDir, "llms.txt"), []byte(buildLlmsTxt()), 0o644)
+
+	fmt.Printf("[DjongGO] Built %d documentation pages + SEO/GEO files into %s/\n", built, outDir)
+}
+
+func jsonEscape(s string) string {
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); i++ {
+		switch s[i] {
+		case '\\':
+			b.WriteString(`\\`)
+		case '"':
+			b.WriteString(`\"`)
+		case '\n':
+			b.WriteString(`\n`)
+		case '\r':
+			b.WriteString(`\r`)
+		case '\t':
+			b.WriteString(`\t`)
+		case '<':
+			b.WriteString(`\u003c`)
+		case '>':
+			b.WriteString(`\u003e`)
+		default:
+			b.WriteByte(s[i])
+		}
+	}
+	return b.String()
+}
+
+func renderSEOHead(title, lang, activeSlug string) string {
+	var enURL, idURL string
+	if activeSlug == "" {
+		enURL = siteBaseURL + "/index.html"
+		idURL = siteBaseURL + "/index.id.html"
+	} else {
+		enURL = siteBaseURL + "/docs/" + activeSlug + ".html"
+		idURL = siteBaseURL + "/docs/id/" + activeSlug + ".html"
+	}
+	canonicalURL := enURL
+	description := fmt.Sprintf("DjongGO documentation: %s. Zero-dependency full-stack Go web framework with Zero-API RPC, reactive signals, SSE realtime, MCP server, and built-in security.", title)
+	if lang == "id" {
+		canonicalURL = idURL
+		description = fmt.Sprintf("Dokumentasi DjongGO: %s. Framework web full-stack Go tanpa dependensi eksternal dengan Zero-API RPC, reactive signals, SSE realtime, MCP server, dan keamanan bawaan.", title)
+	}
+
+	jsonLD := fmt.Sprintf(
+		`{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"DjongGO","applicationCategory":"DeveloperApplication","operatingSystem":"Cross-platform (Go 1.22+)","softwareVersion":"%s","programmingLanguage":"Go","license":"https://opensource.org/licenses/MIT","url":"%s/","codeRepository":"https://github.com/sahabatservice/DjongGO","description":"Zero-dependency full-stack Go web framework compiling to a single binary with Zero-API RPC, reactive signals, SSE realtime, MCP server, and built-in security."},{"@type":"TechArticle","headline":"%s","description":"%s","inLanguage":"%s","url":"%s","isPartOf":{"@type":"WebSite","name":"DjongGO Documentation","url":"%s/"}}]}`,
+		jsonEscape(cliVersion),
+		siteBaseURL,
+		jsonEscape(title),
+		jsonEscape(description),
+		jsonEscape(lang),
+		jsonEscape(canonicalURL),
+		siteBaseURL,
+	)
+
+	var b strings.Builder
+	b.WriteString(fmt.Sprintf("  <meta name=\"description\" content=\"%s\">\n", html.EscapeString(description)))
+	b.WriteString(fmt.Sprintf("  <link rel=\"canonical\" href=\"%s\">\n", html.EscapeString(canonicalURL)))
+	b.WriteString(fmt.Sprintf("  <link rel=\"alternate\" hreflang=\"en\" href=\"%s\">\n", html.EscapeString(enURL)))
+	b.WriteString(fmt.Sprintf("  <link rel=\"alternate\" hreflang=\"id\" href=\"%s\">\n", html.EscapeString(idURL)))
+	b.WriteString(fmt.Sprintf("  <link rel=\"alternate\" hreflang=\"x-default\" href=\"%s\">\n", html.EscapeString(enURL)))
+	b.WriteString("  <meta property=\"og:type\" content=\"article\">\n")
+	b.WriteString(fmt.Sprintf("  <meta property=\"og:title\" content=\"%s\">\n", html.EscapeString(title)))
+	b.WriteString(fmt.Sprintf("  <meta property=\"og:description\" content=\"%s\">\n", html.EscapeString(description)))
+	b.WriteString(fmt.Sprintf("  <meta property=\"og:url\" content=\"%s\">\n", html.EscapeString(canonicalURL)))
+	b.WriteString("  <meta property=\"og:site_name\" content=\"DjongGO\">\n")
+	b.WriteString("  <meta name=\"twitter:card\" content=\"summary\">\n")
+	b.WriteString(fmt.Sprintf("  <meta name=\"twitter:title\" content=\"%s\">\n", html.EscapeString(title)))
+	b.WriteString(fmt.Sprintf("  <meta name=\"twitter:description\" content=\"%s\">\n", html.EscapeString(description)))
+	b.WriteString(fmt.Sprintf("  <script type=\"application/ld+json\">%s</script>", jsonLD))
+	return b.String()
+}
+
+func buildRobotsTxt() string {
+	return fmt.Sprintf(`User-agent: *
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: %s/sitemap.xml
+`, siteBaseURL)
+}
+
+func buildSitemapXML() string {
+	var b strings.Builder
+	b.WriteString("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+	b.WriteString("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n")
+	b.WriteString(fmt.Sprintf("  <url><loc>%s/</loc></url>\n", siteBaseURL))
+	b.WriteString(fmt.Sprintf("  <url><loc>%s/index.id.html</loc></url>\n", siteBaseURL))
+	for _, ch := range docChapters {
+		b.WriteString(fmt.Sprintf("  <url><loc>%s/docs/%s.html</loc></url>\n", siteBaseURL, ch.Slug))
+	}
+	for _, ch := range docChapters {
+		b.WriteString(fmt.Sprintf("  <url><loc>%s/docs/id/%s.html</loc></url>\n", siteBaseURL, ch.Slug))
+	}
+	b.WriteString(fmt.Sprintf("  <url><loc>%s/playground.html</loc></url>\n", siteBaseURL))
+	b.WriteString("</urlset>\n")
+	return b.String()
+}
+
+func buildLlmsTxt() string {
+	var b strings.Builder
+	b.WriteString("# DjongGO\n\n")
+	b.WriteString("> Zero-dependency full-stack Go web framework (0 external Go modules) compiling to a single binary for 20-year longevity.\n\n")
+	b.WriteString("## Overview\n")
+	b.WriteString("- Runtime: Go 1.22+ (pure Go standard library, 0 third-party dependencies)\n")
+	b.WriteString("- Core Capabilities: HTTP router & middleware, Zero-API RPC (`/__djong/rpc/*`) with schema validation, reactive signals micro-client (`/__djong/client.js`), SSE realtime pub/sub (`/__djong/live`), native MCP server (`/__djong/mcp`), SSR templates, zero-SDK AI client, circuit breaker & Prometheus telemetry, and built-in security (CSRF, SSRF guard, HMAC sessions, CSP, rate limiting).\n")
+	b.WriteString("- Repository: https://github.com/sahabatservice/DjongGO\n")
+	b.WriteString("- Djong Ecosystem Portal: https://sahabatservice.github.io/\n\n")
+	b.WriteString("## Documentation (English)\n")
+	b.WriteString(fmt.Sprintf("- [Home](%s/)\n", siteBaseURL))
+	for _, ch := range docChapters {
+		b.WriteString(fmt.Sprintf("- [%s](%s/docs/%s.html)\n", ch.TitleEN, siteBaseURL, ch.Slug))
+	}
+	b.WriteString(fmt.Sprintf("- [Live Playground](%s/playground.html)\n\n", siteBaseURL))
+	b.WriteString("## Documentation (Bahasa Indonesia)\n")
+	b.WriteString(fmt.Sprintf("- [Beranda](%s/index.id.html)\n", siteBaseURL))
+	for _, ch := range docChapters {
+		b.WriteString(fmt.Sprintf("- [%s](%s/docs/id/%s.html)\n", ch.TitleID, siteBaseURL, ch.Slug))
+	}
+	b.WriteString("\n## Djong Ecosystem\n")
+	b.WriteString("- [Djong Ecosystem Hub](https://sahabatservice.github.io/)\n")
+	for _, item := range djongEcosystem {
+		b.WriteString(fmt.Sprintf("- [%s](%s) - %s\n", item.Name, item.URL, item.Tagline))
+	}
+	return b.String()
 }
 
 func copyAsset(src, dst string) {
@@ -363,6 +507,7 @@ func renderPage(title, lang, activeSlug, md, prevSlug, nextSlug string) string {
 
 	bodyHTML := markdownToHTML(md)
 	ecoGrid := renderEcosystemGrid(lang)
+	seoHead := renderSEOHead(title, lang, activeSlug)
 
 	return fmt.Sprintf(`<!doctype html>
 <html lang="%s">
@@ -370,6 +515,7 @@ func renderPage(title, lang, activeSlug, md, prevSlug, nextSlug string) string {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>%s</title>
+%s
   <link rel="icon" type="image/svg+xml" href="%s/assets/favicon.svg">
   <style>
     :root { --bg: #0f172a; --panel: #111827; --text: #e5e7eb; --muted: #9ca3af; --accent: #38bdf8; --border: #1f2937; }
@@ -419,7 +565,7 @@ func renderPage(title, lang, activeSlug, md, prevSlug, nextSlug string) string {
   </main>
 </body>
 </html>
-`, lang, html.EscapeString(title), rootRel, nav.String(), langSwitch, bodyHTML, pager.String(), ecoGrid)
+`, lang, html.EscapeString(title), seoHead, rootRel, nav.String(), langSwitch, bodyHTML, pager.String(), ecoGrid)
 }
 
 func chapterTitle(slug, lang string) string {
@@ -451,6 +597,19 @@ func renderPlaygroundPage() string {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Live Playground - DjongGO</title>
+  <meta name="description" content="Interactive zero-dependency DjongGO Live Playground for reactive signals, Zero-API RPC, SSE realtime, and Go 1.22 server snippets.">
+  <link rel="canonical" href="https://sahabatservice.github.io/DjongGO/playground.html">
+  <link rel="alternate" hreflang="en" href="https://sahabatservice.github.io/DjongGO/playground.html">
+  <link rel="alternate" hreflang="x-default" href="https://sahabatservice.github.io/DjongGO/playground.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Live Playground - DjongGO">
+  <meta property="og:description" content="Interactive zero-dependency DjongGO Live Playground for reactive signals, Zero-API RPC, SSE realtime, and Go 1.22 server snippets.">
+  <meta property="og:url" content="https://sahabatservice.github.io/DjongGO/playground.html">
+  <meta property="og:site_name" content="DjongGO">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Live Playground - DjongGO">
+  <meta name="twitter:description" content="Interactive zero-dependency DjongGO Live Playground for reactive signals, Zero-API RPC, SSE realtime, and Go 1.22 server snippets.">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"DjongGO","applicationCategory":"DeveloperApplication","operatingSystem":"Cross-platform (Go 1.22+)","softwareVersion":"0.1.0","programmingLanguage":"Go","license":"https://opensource.org/licenses/MIT","url":"https://sahabatservice.github.io/DjongGO/","codeRepository":"https://github.com/sahabatservice/DjongGO","description":"Zero-dependency full-stack Go web framework compiling to a single binary with Zero-API RPC, reactive signals, SSE realtime, MCP server, and built-in security."},{"@type":"TechArticle","headline":"Live Playground - DjongGO","description":"Interactive zero-dependency DjongGO Live Playground for reactive signals, Zero-API RPC, SSE realtime, and Go 1.22 server snippets.","inLanguage":"en","url":"https://sahabatservice.github.io/DjongGO/playground.html","isPartOf":{"@type":"WebSite","name":"DjongGO Documentation","url":"https://sahabatservice.github.io/DjongGO/"}}]}</script>
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <style>
     :root { --bg: #0f172a; --panel: #111827; --text: #e5e7eb; --muted: #9ca3af; --accent: #38bdf8; --border: #1f2937; --ok: #22c55e; }
