@@ -1,0 +1,11 @@
+.git
+.github
+.env
+.env.*
+dist
+dist-site
+bin/
+coverage.out
+*.test
+*.exe
+*.log
