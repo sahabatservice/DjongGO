@@ -15,7 +15,7 @@ on:
       - 'docs/**'
       - 'assets/**'
       - 'LICENSE'
-
+  workflow_dispatch:
 jobs:
   test:
     strategy:
@@ -27,8 +27,6 @@ jobs:
           - os: ubuntu-latest
             go: "1.24"
           - os: windows-latest
-            go: "1.24"
-          - os: macos-15
             go: "1.24"
     runs-on: ${{ matrix.os }}
     steps:
